@@ -36,6 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * 切换控制模式
      */
     function switchMode(mode) {
+        
         // 更新按钮状态
         voiceModeBtn.classList.toggle('active', mode === 'voice');
         touchModeBtn.classList.toggle('active', mode === 'touch');
@@ -60,20 +61,31 @@ document.addEventListener('DOMContentLoaded', () => {
      * 初始化触摸控制
      */
     function initTouchControls() {
-        // 方向按钮
-        document.getElementById('left-btn').addEventListener('click', () => tetrisGame.move(-1));
-        document.getElementById('right-btn').addEventListener('click', () => tetrisGame.move(1));
-        document.getElementById('down-btn').addEventListener('click', () => tetrisGame.drop());
+        // 为每个按钮添加触摸事件（同时支持点击和触摸）
+        const controlButtons = {
+            'left-btn': () => tetrisGame.move(-1),
+            'right-btn': () => tetrisGame.move(1),
+            'down-btn': () => tetrisGame.drop(),
+            'rotate-btn': () => tetrisGame.rotate(),
+            'drop-btn': () => tetrisGame.hardDrop()
+        };
         
-        // 动作按钮
-        document.getElementById('rotate-btn').addEventListener('click', () => tetrisGame.rotate());
-        document.getElementById('drop-btn').addEventListener('click', () => tetrisGame.hardDrop());
-        
-        // 防止按钮触发时页面滚动
-        const buttons = document.querySelectorAll('.control-btn');
-        buttons.forEach(button => {
+        // 为每个按钮添加触摸和点击事件
+        Object.entries(controlButtons).forEach(([id, action]) => {
+            const button = document.getElementById(id);
+            if (!button) return;
+            
+            // 添加触摸事件
             button.addEventListener('touchstart', (e) => {
-                e.preventDefault();
+                e.preventDefault(); // 防止页面滚动
+                action();
+            });
+            
+            // 保留点击事件（用于桌面设备）
+            button.addEventListener('click', (e) => {
+                // 如果是触摸设备触发的点击，则忽略（避免重复触发）
+                if (e.pointerType === 'touch') return;
+                action();
             });
         });
     }
@@ -117,6 +129,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
             document.getElementById('voice-status').textContent = '您的浏览器不支持语音识别';
             document.getElementById('voice-command').textContent = '请使用Chrome浏览器或其他支持语音识别的浏览器';
+            
+            // 显示更详细的错误信息
+            console.error('语音识别API不可用');
+            alert('您的浏览器不支持语音识别功能。请使用最新版本的Chrome、Edge或Safari浏览器。');
+            
+            // 自动切换回触摸模式
+            setTimeout(() => switchMode('touch'), 100);
             return;
         }
         
@@ -164,10 +183,37 @@ document.addEventListener('DOMContentLoaded', () => {
         // 错误处理
         recognition.onerror = (event) => {
             console.error('语音识别错误:', event.error);
-            document.getElementById('voice-status').textContent = `语音识别错误: ${event.error}`;
+            
+            // 根据错误类型提供更具体的反馈
+            let errorMessage = '';
+            switch(event.error) {
+                case 'not-allowed':
+                case 'permission-denied':
+                    errorMessage = '麦克风访问被拒绝，请允许浏览器使用麦克风';
+                    break;
+                case 'no-speech':
+                    errorMessage = '未检测到语音，请对着麦克风说话';
+                    break;
+                case 'audio-capture':
+                    errorMessage = '无法捕获音频，请检查麦克风设备';
+                    break;
+                case 'network':
+                    errorMessage = '网络错误，请检查您的网络连接';
+                    break;
+                case 'aborted':
+                    errorMessage = '语音识别已中止';
+                    break;
+                default:
+                    errorMessage = `语音识别错误: ${event.error}`;
+            }
+            
+            document.getElementById('voice-status').textContent = errorMessage;
             
             // 如果不是因为中止而结束，则尝试重新启动
             if (event.error !== 'aborted' && currentMode === 'voice') {
+                // 显示重试提示
+                document.getElementById('voice-command').textContent = '正在尝试重新启动语音识别...';
+                
                 setTimeout(() => {
                     if (currentMode === 'voice' && !isListening) {
                         startVoiceRecognition();
@@ -197,12 +243,31 @@ document.addEventListener('DOMContentLoaded', () => {
     function startVoiceRecognition() {
         if (recognition && !isListening) {
             try {
+                // 请求麦克风权限并启动语音识别
                 recognition.start();
                 isListening = true;
                 document.getElementById('voice-status').textContent = '语音控制已启用 - 正在监听...';
+                
+                // 提示用户已开始语音识别
+                console.log('语音识别已启动');
+                
+                // 在移动设备上显示额外提示
+                if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+                    document.getElementById('voice-command').textContent = '请允许麦克风访问权限并对着手机说话';
+                }
             } catch (error) {
                 console.error('启动语音识别失败:', error);
-                document.getElementById('voice-status').textContent = '启动语音识别失败';
+                document.getElementById('voice-status').textContent = '启动语音识别失败: ' + error.message;
+                
+                // 显示更友好的错误信息
+                if (error.name === 'NotAllowedError') {
+                    alert('请允许浏览器访问麦克风，否则语音控制功能无法使用。');
+                } else {
+                    alert('启动语音识别失败。请检查您的麦克风设置，或尝试使用其他浏览器。');
+                }
+                
+                // 自动切换回触摸模式
+                setTimeout(() => switchMode('touch'), 100);
             }
         }
     }
@@ -251,22 +316,25 @@ document.addEventListener('DOMContentLoaded', () => {
         const horizontalDiff = touchEndX - touchStartX;
         const verticalDiff = touchEndY - touchStartY;
         
+        // 降低滑动阈值，提高响应性
+        const threshold = 30; // 降低滑动阈值
+        
         // 确定主要方向
         if (Math.abs(horizontalDiff) > Math.abs(verticalDiff)) {
             // 水平滑动
-            if (horizontalDiff > 50) {
+            if (horizontalDiff > threshold) {
                 // 向右滑动
                 tetrisGame.move(1);
-            } else if (horizontalDiff < -50) {
+            } else if (horizontalDiff < -threshold) {
                 // 向左滑动
                 tetrisGame.move(-1);
             }
         } else {
             // 垂直滑动
-            if (verticalDiff > 50) {
+            if (verticalDiff > threshold) {
                 // 向下滑动
                 tetrisGame.drop();
-            } else if (verticalDiff < -50) {
+            } else if (verticalDiff < -threshold) {
                 // 向上滑动
                 tetrisGame.rotate();
             }

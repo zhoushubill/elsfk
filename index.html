@@ -33,28 +33,32 @@
         
         <div class="game-controls">
             <div class="touch-controls">
-                <div class="direction-controls">
+                <div class="single-row-controls">
                     <button id="left-btn" class="control-btn">←</button>
-                    <button id="down-btn" class="control-btn">↓</button>
-                    <button id="right-btn" class="control-btn">→</button>
-                </div>
-                <div class="action-controls">
                     <button id="rotate-btn" class="control-btn">旋转</button>
-                    <button id="drop-btn" class="control-btn">快速下落</button>
+                    <button id="right-btn" class="control-btn">→</button>
+                    <button id="down-btn" class="control-btn">↓</button>
+                    <button id="drop-btn" class="control-btn">落</button>
                 </div>
             </div>
             <div class="voice-controls hidden">
                 <div id="voice-status">语音控制已启用</div>
                 <div id="voice-command">说"左"、"右"、"下"、"旋转"、"落下"控制方块</div>
+                <div class="voice-tips">
+                    <p>首次使用需要允许麦克风权限</p>
+                    <p>请对着设备清晰地说话</p>
+                </div>
             </div>
         </div>
     </div>
     
     <div class="instructions">
         <h3>游戏说明</h3>
-        <p><strong>触摸控制:</strong> 使用屏幕按钮控制</p>
-        <p><strong>语音控制:</strong> 说出"左"、"右"、"下"、"旋转"、"落下"等指令</p>
+        <p><strong>触摸控制:</strong> 使用屏幕按钮控制或在游戏区域滑动</p>
+        <p><strong>语音控制:</strong> 说出"左"、"右"、"下"、"旋转"、"落下"等指令（需要麦克风权限）</p>
         <p><strong>按键控制:</strong> 使用方向键和空格键(电脑)</p>
+        <p><strong>滑动手势:</strong> 左右滑动移动方块，上滑旋转，下滑加速</p>
+        <p><strong>双击:</strong> 双击游戏区域使方块快速落下</p>
     </div>
 
     <script src="js/tetris.js"></script>
