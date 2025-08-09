@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>多模式俄罗斯方块</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="score-container">
+                <div class="score">分数: <span id="score">0</span></div>
+                <div class="level">等级: <span id="level">1</span></div>
+            </div>
+            <div class="control-mode">
+                <button id="voice-mode" class="mode-btn">语音模式</button>
+                <button id="touch-mode" class="mode-btn active">触摸模式</button>
+                <button id="key-mode" class="mode-btn">按键模式</button>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <canvas id="game-canvas"></canvas>
+            <div id="game-over" class="hidden">
+                <div class="game-over-content">
+                    <h2>游戏结束</h2>
+                    <p>最终分数: <span id="final-score">0</span></p>
+                    <button id="restart-btn">重新开始</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-controls">
+            <div class="touch-controls">
+                <div class="direction-controls">
+                    <button id="left-btn" class="control-btn">←</button>
+                    <button id="down-btn" class="control-btn">↓</button>
+                    <button id="right-btn" class="control-btn">→</button>
+                </div>
+                <div class="action-controls">
+                    <button id="rotate-btn" class="control-btn">旋转</button>
+                    <button id="drop-btn" class="control-btn">快速下落</button>
+                </div>
+            </div>
+            <div class="voice-controls hidden">
+                <div id="voice-status">语音控制已启用</div>
+                <div id="voice-command">说"左"、"右"、"下"、"旋转"、"落下"控制方块</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="instructions">
+        <h3>游戏说明</h3>
+        <p><strong>触摸控制:</strong> 使用屏幕按钮控制</p>
+        <p><strong>语音控制:</strong> 说出"左"、"右"、"下"、"旋转"、"落下"等指令</p>
+        <p><strong>按键控制:</strong> 使用方向键和空格键(电脑)</p>
+    </div>
+
+    <script src="js/tetris.js"></script>
+    <script src="js/controls.js"></script>
+</body>
+</html>
